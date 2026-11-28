@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
@@ -211,6 +212,34 @@ func TestLinksPickerEscCloses(t *testing.T) {
 
 	if m.linksOpen {
 		t.Error("esc left the picker open")
+	}
+}
+
+// failingWriter is a terminal stream that refuses the OSC 52 write.
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("no tty") }
+
+// TestLinksPickerReportsACopyFailure makes the unchecked-error path visible: a failed
+// write replaces the optimistic "link copied" with the reason.
+func TestLinksPickerReportsACopyFailure(t *testing.T) {
+	m := linksModel(t, "https://example.com/a")
+
+	next, _ := m.Update(keyMsg("l"))
+	m = next.(Model)
+	m.clipboard = failingWriter{}
+
+	next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = next.(Model)
+
+	if cmd == nil {
+		t.Fatal("enter returned no clipboard command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+
+	if !strings.Contains(m.status, "copy failed") {
+		t.Errorf("status = %q, want a copy failure", m.status)
 	}
 }
 

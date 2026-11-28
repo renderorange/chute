@@ -472,6 +472,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		return m, nil
 
+	case linkCopiedMsg:
+		if msg.err != nil {
+			m.status = "copy failed: " + msg.err.Error()
+		}
+
+		return m, nil
+
 	case flagsMsg:
 		if msg.account != m.accountName() || msg.folder != m.openFolder {
 			return m, nil

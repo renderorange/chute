@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"io"
 	"regexp"
 	"strings"
@@ -217,6 +216,11 @@ func (m *Model) closeLinks() {
 	m.links = nil
 }
 
+// linkCopiedMsg reports the result of writing the OSC 52 sequence.
+type linkCopiedMsg struct {
+	err error
+}
+
 // copyLinkCmd writes the OSC 52 sequence to the terminal stream. The terminal owns the
 // clipboard, so chute never learns whether the copy landed; the sequence is silent when
 // the terminal does not support it.
@@ -226,9 +230,11 @@ func copyLinkCmd(out io.Writer, link string) tea.Cmd {
 	}
 
 	return func() tea.Msg {
-		fmt.Fprint(out, osc52.New(link).String())
+		if _, err := io.WriteString(out, osc52.New(link).String()); err != nil {
+			return linkCopiedMsg{err: err}
+		}
 
-		return nil
+		return linkCopiedMsg{}
 	}
 }
 
