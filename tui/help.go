@@ -124,6 +124,7 @@ func helpGroups() []helpGroup {
 				helpAction(actionNextThreadMessage, "next in thread"),
 				helpAction(actionPrevThreadMessage, "previous in thread"),
 				helpAction(actionAttachments, "attachments"),
+				helpAction(actionLinks, "links / copy"),
 				helpAction(actionCompose, "compose"),
 				helpAction(actionReply, "reply"),
 				helpAction(actionReplyAll, "reply all"),

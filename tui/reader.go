@@ -187,15 +187,14 @@ func formatSize(n int) string {
 
 // wrapText word-wraps plain text to width display cells, preserving explicit line
 // breaks. Width-changing characters are removed first, so the cells this counts are the
-// cells the terminal draws.
+// cells the terminal draws. A URL a mailer wrapped across lines is rejoined before it is
+// measured, so the reader can display and copy the whole address (#107).
 func wrapText(text string, width int) []string {
 	if width < 1 {
 		return nil
 	}
 
-	text = sanitizeText(text)
-	text = strings.ReplaceAll(text, "\r\n", "\n")
-	text = strings.ReplaceAll(text, "\r", "\n")
+	text = joinLinks(text)
 
 	var lines []string
 	for _, paragraph := range strings.Split(text, "\n") {

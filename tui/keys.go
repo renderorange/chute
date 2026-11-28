@@ -20,6 +20,7 @@ const (
 	actionBottom
 	actionOpen
 	actionAttachments
+	actionLinks
 	actionFoldersOverlay
 	actionReload
 	actionAccount
@@ -65,6 +66,7 @@ var actionNames = map[action]string{
 	actionBottom:            config.KeyBottom,
 	actionOpen:              config.KeyOpen,
 	actionAttachments:       config.KeyAttachments,
+	actionLinks:             config.KeyLinks,
 	actionFoldersOverlay:    config.KeyFoldersOverlay,
 	actionReload:            config.KeyReload,
 	actionAccount:           config.KeyAccount,

@@ -26,6 +26,7 @@ const (
 	KeyBottom            = "bottom"
 	KeyOpen              = "open"
 	KeyAttachments       = "attachments"
+	KeyLinks             = "links"
 	KeyFoldersOverlay    = "folders_overlay"
 	KeyReload            = "reload"
 	KeyAccount           = "account"
@@ -71,6 +72,7 @@ var keyDefaults = map[string][]string{
 	KeyBottom:            {"end", "G"},
 	KeyOpen:              {"enter"},
 	KeyAttachments:       {"s"},
+	KeyLinks:             {"l"},
 	KeyFoldersOverlay:    {"\\"},
 	KeyReload:            {"ctrl+r"},
 	KeyAccount:           {"a"},

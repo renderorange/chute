@@ -125,6 +125,9 @@ func (m Model) selectAccount(index int) (tea.Model, tea.Cmd) {
 
 	m.attachOpen = false
 	m.attachCursor = 0
+	m.linksOpen = false
+	m.linksCursor = 0
+	m.links = nil
 	m.foldersOpen = false
 	m.folderOverlayCursor = 0
 

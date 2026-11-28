@@ -171,6 +171,12 @@ func (m Model) footerHints() []footerHint {
 			hint(actionOpen, "save"),
 			hint(actionBack, "close"),
 		}
+	case m.linksOpen:
+		return []footerHint{
+			hintPair(actionUp, actionDown, "choose"),
+			hint(actionOpen, "copy"),
+			hint(actionBack, "close"),
+		}
 	case m.moveOpen:
 		return []footerHint{
 			literalHint("type", "filter"),
@@ -215,6 +221,7 @@ func (m Model) footerHints() []footerHint {
 			hint(actionQuit, "quit"),
 			hint(actionNextThreadMessage, "next"),
 			hint(actionPrevThreadMessage, "prev"),
+			hint(actionLinks, "links"),
 			hint(actionBack, "back"),
 		}
 		if overlay, ok := m.foldersOverlayHint(); ok {

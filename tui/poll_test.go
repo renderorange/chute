@@ -118,6 +118,7 @@ func TestPollTickIsSuspendedByDialogs(t *testing.T) {
 		{"account selector", func(m *Model) { m.accountsOpen = true }},
 		{"delete confirmation", func(m *Model) { m.confirmOpen = true }},
 		{"attachments", func(m *Model) { m.attachOpen = true }},
+		{"links", func(m *Model) { m.linksOpen = true }},
 		{"folders overlay", func(m *Model) { m.foldersOpen = true }},
 		{"composer", func(m *Model) { m.compose = &composer{} }},
 	}
