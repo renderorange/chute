@@ -3,6 +3,8 @@ package tui
 import (
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -87,6 +89,13 @@ type Model struct {
 
 	attachOpen   bool
 	attachCursor int
+
+	// links is the reader's link picker: the URLs found in the open body, the cursor,
+	// and where the OSC 52 sequence is written.
+	linksOpen   bool
+	linksCursor int
+	links       []string
+	clipboard   io.Writer
 
 	foldersOpen         bool
 	folderOverlayCursor int
@@ -224,6 +233,7 @@ func New(cfg *config.Config, version string, mailOptions ...mail.Option) Model {
 		lastSeen:         make(map[folderKey]imap.UID),
 		visualAnchor:     noVisualAnchor,
 		keys:             bindingsFromConfig(cfg.KeyBindings()),
+		clipboard:        os.Stderr,
 	}
 
 	for i := range cfg.Accounts {
@@ -630,6 +640,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.attachOpen {
 		return m.handleAttachKey(msg)
 	}
+	if m.linksOpen {
+		return m.handleLinksKey(msg)
+	}
 	if m.moveOpen {
 		return m.handleMoveKey(msg)
 	}
@@ -774,6 +787,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 		m.attachOpen = false
 		m.attachCursor = 0
+		m.linksOpen = false
+		m.linksCursor = 0
+		m.links = nil
 		m.foldersOpen = false
 		m.folderOverlayCursor = 0
 
@@ -795,6 +811,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case actionAttachments:
 		return m.openAttachments()
+
+	case actionLinks:
+		return m.openLinks()
 
 	case actionFoldersOverlay:
 		return m.openFolders()
@@ -926,6 +945,9 @@ func (m Model) openFolderByName(name string, remember bool) (tea.Model, tea.Cmd)
 	m.clearSearch()
 	m.attachOpen = false
 	m.attachCursor = 0
+	m.linksOpen = false
+	m.linksCursor = 0
+	m.links = nil
 	m.foldersOpen = false
 	m.folderOverlayCursor = 0
 
@@ -1134,6 +1156,10 @@ func (m Model) View() string {
 		}
 	case m.attachOpen:
 		if modal := m.renderAttachmentModal(ContentWidth(m.width), ContentHeight(m.height)); modal != "" {
+			panels = modal
+		}
+	case m.linksOpen:
+		if modal := m.renderLinksModal(ContentWidth(m.width), ContentHeight(m.height)); modal != "" {
 			panels = modal
 		}
 	case m.accountsOpen:

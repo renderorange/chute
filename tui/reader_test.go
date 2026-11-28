@@ -388,6 +388,10 @@ func TestWrapText(t *testing.T) {
 		{"keeps paragraphs", "one\n\ntwo", 10, []string{"one", "", "two"}},
 		{"normalizes crlf", "one\r\ntwo", 10, []string{"one", "two"}},
 		{"expands tabs", "a\tb", 8, []string{"a    b"}},
+		{"joins a wrapped link", "see https://example.com/a/very/long\n/path now", 80,
+			[]string{"see https://example.com/a/very/long/path now"}},
+		{"keeps a fitting link whole", "see more https://example.com/a/b/cd", 30,
+			[]string{"see more", "https://example.com/a/b/cd"}},
 	}
 
 	for _, tc := range tests {

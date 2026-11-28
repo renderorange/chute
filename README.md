@@ -215,6 +215,7 @@ Composer keys are fixed, not part of `[keys]`:
 | `next_thread_message` | `n` | Next message in the same conversation. |
 | `prev_thread_message` | `p` | Previous message in the same conversation. |
 | `attachments` | `s` | List attachments and save them to `download_dir`. |
+| `links` | `l` | List the message's links; `enter` copies the chosen one to the clipboard. |
 | `compose` | `c` | Write a new message. |
 | `reply` | `r` | Reply to the sender. |
 | `reply_all` | `R` | Reply to the sender and every recipient. |
@@ -229,6 +230,10 @@ Composer keys are fixed, not part of `[keys]`:
 | `down` | `down` | Move the picker cursor down. |
 | `open` | `enter` | Accept the choice, or answer the confirmation. |
 | `back` | `esc` | Cancel and close. |
+
+`links` copies with OSC 52, so the terminal must support it; under tmux, set
+`set-clipboard on`. A URL wider than the reader is still wrapped on screen, which is why
+the picker copies the whole address rather than the visible line.
 
 ## What chute does not do
 
