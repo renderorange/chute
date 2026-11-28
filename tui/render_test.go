@@ -219,7 +219,7 @@ func TestFooterHintsReader(t *testing.T) {
 }
 
 // TestChromeGaps pins the bottom block: a blank line separates the panels from the
-// footer, and another separates the footer from the status bar.
+// footer, and the status bar sits directly under the footer with no gap between them.
 func TestChromeGaps(t *testing.T) {
 	m := loaded(t, 105, 59, []mail.Folder{{Name: "INBOX", Delimiter: '/'}}, nil)
 	lines := strings.Split(m.View(), "\n")
@@ -228,17 +228,17 @@ func TestChromeGaps(t *testing.T) {
 		t.Fatalf("view has %d lines, want %d", got, m.height)
 	}
 
-	if got := strings.TrimSpace(lines[len(lines)-5]); got != "" {
+	if got := strings.TrimSpace(lines[len(lines)-4]); got != "" {
 		t.Errorf("line above the footer = %q, want blank", got)
 	}
-	if footer := lines[len(lines)-4]; !strings.Contains(footer, "q:quit") {
+	if footer := lines[len(lines)-3]; !strings.Contains(footer, "q:quit") {
 		t.Errorf("footer line = %q, want the key hints", footer)
 	}
-	if got := strings.TrimSpace(lines[len(lines)-3]); got != "" {
-		t.Errorf("line above the status bar = %q, want blank", got)
-	}
 	if status := lines[len(lines)-2]; !strings.Contains(status, "[fastmail]") {
-		t.Errorf("status line = %q, want the account", status)
+		t.Errorf("status line = %q, want the account directly under the footer", status)
+	}
+	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" {
+		t.Errorf("last line = %q, want the frame's bottom padding", got)
 	}
 }
 
@@ -332,12 +332,12 @@ func TestComposerShowsFocus(t *testing.T) {
 func TestViewAtTheMinimumSize(t *testing.T) {
 	const width, height = 60, 20
 
-	// The numbers the gate is stated in: 54 content cells and 14 content rows.
+	// The numbers the gate is stated in: 54 content cells and 15 content rows.
 	if got := ContentWidth(width); got != 54 {
 		t.Fatalf("ContentWidth(%d) = %d, want 54", width, got)
 	}
-	if got := ContentHeight(height); got != 14 {
-		t.Fatalf("ContentHeight(%d) = %d, want 14", height, got)
+	if got := ContentHeight(height); got != 15 {
+		t.Fatalf("ContentHeight(%d) = %d, want 15", height, got)
 	}
 
 	for _, tc := range []struct {
@@ -373,7 +373,7 @@ func TestViewAtTheMinimumSize(t *testing.T) {
 		if !strings.Contains(view, tc.content) {
 			t.Errorf("%s: the panel body is empty, missing %q:\n%s", tc.title, tc.content, view)
 		}
-		if footer := lines[len(lines)-4]; !strings.Contains(footer, tc.hint) {
+		if footer := lines[len(lines)-3]; !strings.Contains(footer, tc.hint) {
 			t.Errorf("%s: the footer is missing %q: %q", tc.title, tc.hint, footer)
 		}
 		if status := lines[len(lines)-2]; !strings.Contains(status, "[fastmail]") {
