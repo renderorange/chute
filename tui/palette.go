@@ -17,8 +17,10 @@ var (
 )
 
 // Chrome heights. The app frame adds one blank line above and below, three columns
-// left and right; the footer and the status bar each take one line, each separated
-// from the panels and from each other by a blank spacer line.
+// left and right; the footer and the status bar each take one line, with a blank
+// spacer between the panels and the footer. The status bar sits directly under the
+// footer: a second spacer between them only cost a row on a short terminal and split
+// two lines that read as one block.
 const (
 	AppPaddingVertical   = 2
 	AppPaddingHorizontal = 6
@@ -27,7 +29,7 @@ const (
 	SpacerHeight    = 1
 	StatusBarHeight = 1
 
-	ChromeHeight = (2 * SpacerHeight) + FooterHeight + StatusBarHeight
+	ChromeHeight = SpacerHeight + FooterHeight + StatusBarHeight
 )
 
 // Panel padding. Unlike imap-notes, vertical padding is applied once, in the
