@@ -1191,11 +1191,11 @@ func (m Model) View() string {
 		}
 	}
 
-	footer := m.renderFooter()
 	spacer := Blank(SpacerHeight)
 	status := m.renderStatusBar()
+	footer := m.renderFooter()
 
-	return AppStyle.Render(JoinVertical(panels, spacer, footer, status))
+	return AppStyle.Render(JoinVertical(panels, spacer, status, footer))
 }
 
 // renderPanels draws the visible panels for the current mode.

@@ -219,7 +219,8 @@ func TestFooterHintsReader(t *testing.T) {
 }
 
 // TestChromeGaps pins the bottom block: a blank line separates the panels from the
-// footer, and the status bar sits directly under the footer with no gap between them.
+// status bar, and the quick-reference footer sits directly under the status bar, on the
+// last content line.
 func TestChromeGaps(t *testing.T) {
 	m := loaded(t, 105, 59, []mail.Folder{{Name: "INBOX", Delimiter: '/'}}, nil)
 	lines := strings.Split(m.View(), "\n")
@@ -229,13 +230,13 @@ func TestChromeGaps(t *testing.T) {
 	}
 
 	if got := strings.TrimSpace(lines[len(lines)-4]); got != "" {
-		t.Errorf("line above the footer = %q, want blank", got)
+		t.Errorf("line above the status bar = %q, want blank", got)
 	}
-	if footer := lines[len(lines)-3]; !strings.Contains(footer, "q:quit") {
-		t.Errorf("footer line = %q, want the key hints", footer)
+	if status := lines[len(lines)-3]; !strings.Contains(status, "[fastmail]") {
+		t.Errorf("status line = %q, want the account directly under the panels", status)
 	}
-	if status := lines[len(lines)-2]; !strings.Contains(status, "[fastmail]") {
-		t.Errorf("status line = %q, want the account directly under the footer", status)
+	if footer := lines[len(lines)-2]; !strings.Contains(footer, "q:quit") {
+		t.Errorf("footer line = %q, want the key hints at the bottom", footer)
 	}
 	if got := strings.TrimSpace(lines[len(lines)-1]); got != "" {
 		t.Errorf("last line = %q, want the frame's bottom padding", got)
@@ -373,10 +374,10 @@ func TestViewAtTheMinimumSize(t *testing.T) {
 		if !strings.Contains(view, tc.content) {
 			t.Errorf("%s: the panel body is empty, missing %q:\n%s", tc.title, tc.content, view)
 		}
-		if footer := lines[len(lines)-3]; !strings.Contains(footer, tc.hint) {
+		if footer := lines[len(lines)-2]; !strings.Contains(footer, tc.hint) {
 			t.Errorf("%s: the footer is missing %q: %q", tc.title, tc.hint, footer)
 		}
-		if status := lines[len(lines)-2]; !strings.Contains(status, "[fastmail]") {
+		if status := lines[len(lines)-3]; !strings.Contains(status, "[fastmail]") {
 			t.Errorf("%s: the status bar is missing: %q", tc.title, status)
 		}
 	}
