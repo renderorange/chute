@@ -17,10 +17,10 @@ var (
 )
 
 // Chrome heights. The app frame adds one blank line above and below, three columns
-// left and right; the footer and the status bar each take one line, with a blank
-// spacer between the panels and the footer. The status bar sits directly under the
-// footer: a second spacer between them only cost a row on a short terminal and split
-// two lines that read as one block.
+// left and right; the status bar and the quick-reference footer each take one line,
+// with a blank spacer between the panels and the status bar. The footer sits directly
+// under the status bar, on the last content line: a second spacer between them only
+// cost a row on a short terminal and split two lines that read as one block.
 const (
 	AppPaddingVertical   = 2
 	AppPaddingHorizontal = 6
