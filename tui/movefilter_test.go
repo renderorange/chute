@@ -109,25 +109,62 @@ func TestMovePickerBackspaceWidensTheList(t *testing.T) {
 	}
 }
 
-// TestMovePickerKeepsItsKeysBound proves the picker did not take the quit key
-// hostage: with the shipped keymap q still closes it and does not type.
-func TestMovePickerKeepsItsKeysBound(t *testing.T) {
-	m, _ := withFolderMove(t, 3)
+// TestMovePickerTypesTheQuitKey is #113: q is a printable key, so it narrows the
+// destination list instead of closing the picker. Closing is esc's job while the
+// picker is taking text.
+func TestMovePickerTypesTheQuitKey(t *testing.T) {
+	m := loaded(t, 140, 40, []mail.Folder{
+		{Name: "INBOX", Delimiter: '/'},
+		{Name: "Queue", Delimiter: '/'},
+		{Name: "Projects", Delimiter: '/'},
+	}, nil)
+	m.loadMessages = fakeMessages(sampleMessages(3), nil)
+	m = openInbox(t, m)
 
 	m = press(t, m, keyMsg("m"))
+	if !m.moveOpen {
+		t.Fatal("m did not open the picker")
+	}
+
 	m = press(t, m, keyMsg("q"))
 
-	if m.moveOpen {
-		t.Fatal("q did not close the picker")
+	if !m.moveOpen {
+		t.Fatal("q closed the picker instead of typing")
 	}
-	if m.moveFilter != "" {
-		t.Errorf("query = %q, want empty", m.moveFilter)
+	if got, want := m.moveFilter, "q"; got != want {
+		t.Errorf("query = %q, want %q", got, want)
+	}
+	if got := visibleFolders(m); len(got) != 1 || got[0] != "Queue" {
+		t.Errorf("picker = %v, want only Queue", got)
 	}
 }
 
-// TestMovePickerHonoursAReboundKey is the reason the handler resolves the
-// keymap first: a rebound open key still moves, and the letters around it type.
-func TestMovePickerHonoursAReboundKey(t *testing.T) {
+// TestMovePickerFiltersOnTheMoveKey is the other half of #113: m opens the picker,
+// and it must still type there, or a folder named Marketing is unreachable.
+func TestMovePickerFiltersOnTheMoveKey(t *testing.T) {
+	m := loaded(t, 140, 40, []mail.Folder{
+		{Name: "INBOX", Delimiter: '/'},
+		{Name: "Marketing", Delimiter: '/'},
+		{Name: "Projects", Delimiter: '/'},
+	}, nil)
+	m.loadMessages = fakeMessages(sampleMessages(3), nil)
+	m = openInbox(t, m)
+
+	m = press(t, m, keyMsg("m"))
+	m = press(t, m, keyMsg("m"))
+
+	if !m.moveOpen {
+		t.Fatal("the second m closed the picker instead of typing")
+	}
+	if got := visibleFolders(m); len(got) != 1 || got[0] != "Marketing" {
+		t.Errorf("picker = %v, want only Marketing", got)
+	}
+}
+
+// TestMovePickerIgnoresPrintableRebinds pins the rule that a picker taking text
+// reads key types, not the [keys] table: a printable rebind is text, and enter
+// still accepts what the query leaves. The other prompts already work this way.
+func TestMovePickerIgnoresPrintableRebinds(t *testing.T) {
 	cfg := testConfig()
 	cfg.Keys = map[string][]string{"open": {"o"}}
 
@@ -139,12 +176,19 @@ func TestMovePickerHonoursAReboundKey(t *testing.T) {
 	m.moveToFolder = move.load
 
 	m = press(t, m, keyMsg("m"))
-	m = press(t, m, keyMsg("p"))
-	m = press(t, m, keyMsg("r"))
 	m = press(t, m, keyMsg("o"))
 
+	if !m.moveOpen {
+		t.Fatal("a printable rebind closed the picker")
+	}
+	if got, want := m.moveFilter, "o"; got != want {
+		t.Errorf("query = %q, want %q", got, want)
+	}
+
+	m = press(t, m, namedKey("enter"))
+
 	if move.calls != 1 || move.dest != "Projects" {
-		t.Errorf("moved %d times to %q, want once to Projects from the rebound o", move.calls, move.dest)
+		t.Errorf("moved %d times to %q, want once to Projects", move.calls, move.dest)
 	}
 }
 

@@ -98,33 +98,32 @@ func (m *Model) closeMove() {
 	m.moveMatches = nil
 }
 
-// handleMoveKey applies a keypress while the move picker is open. A key bound to
-// an action this picker honours still does that action, so a rebound esc/enter/
-// m/quit works here like everywhere else. Every other printable key belongs to
-// the filter query, which is why typing a folder name is possible at all; the
-// alternative — only unbound letters type — would make filtering useless when
-// almost every letter carries a binding.
+// handleMoveKey applies a keypress while the move picker is open. The picker is
+// taking text, so it reads the key type rather than the [keys] table: every
+// printable key belongs to the filter query, and only the keys that cannot be
+// typed keep their app meaning (ctrl+c quit, esc close, enter choose, up/down
+// move). Resolving bindings first made a folder called "Queue" or "Marketing"
+// unreachable, because q is quit and m is move (#113). The filter prompt, the
+// search prompt and the new-folder prompt already take this shape.
 func (m Model) handleMoveKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch m.keys.resolve(msg.String()) {
-	case actionForceQuit:
+	switch msg.Type {
+	case tea.KeyCtrlC:
 		return m, tea.Quit
 
-	case actionQuit, actionBack, actionMove:
+	case tea.KeyEsc:
 		m.closeMove()
 
 		return m, nil
 
-	case actionOpen:
+	case tea.KeyEnter:
 		return m.moveSelectionToFolder()
 
-	case actionUp:
+	case tea.KeyUp:
 		m.moveCursor = max(0, m.moveCursor-1)
 
-	case actionDown:
+	case tea.KeyDown:
 		m.moveCursor = max(0, min(m.moveCursor+1, len(m.moveMatches)-1))
-	}
 
-	switch msg.Type {
 	case tea.KeyBackspace:
 		if runes := []rune(m.moveFilter); len(runes) > 0 {
 			m.moveFilter = string(runes[:len(runes)-1])

@@ -451,6 +451,26 @@ func TestFolderOverlayRunsTheFolderKeys(t *testing.T) {
 	}
 }
 
+// TestFolderMovePickerTypesTheQuitKey is #113 for the folder manager: the
+// destination picker filters as you type, so q is text there, not a close.
+func TestFolderMovePickerTypesTheQuitKey(t *testing.T) {
+	m := cursorOn(t, folderPane(t, folderTree()), "Work")
+	m = press(t, m, keyMsg("M"))
+
+	if !m.folderMoveOpen {
+		t.Fatalf("M did not open the move picker: %q", m.status)
+	}
+
+	m = press(t, m, keyMsg("q"))
+
+	if !m.folderMoveOpen {
+		t.Fatal("q closed the picker instead of typing")
+	}
+	if got, want := m.folderMoveFilter, "q"; got != want {
+		t.Errorf("query = %q, want %q", got, want)
+	}
+}
+
 // TestFolderDialogsFitTheMinimumFrame covers the 60x20 floor the layout is tested at:
 // a folder name long enough to fill the frame must not widen a dialog.
 func TestFolderDialogsFitTheMinimumFrame(t *testing.T) {
