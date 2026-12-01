@@ -50,29 +50,27 @@ func (m Model) beginMoveFolder() (tea.Model, tea.Cmd) {
 }
 
 // handleFolderMoveKey applies a keypress while the destination picker is open, with the
-// same shape as the message-move picker: an action this picker honours still runs, and
-// every other printable key belongs to the query.
+// same shape as the message-move picker: it is taking text, so every printable key belongs
+// to the query and only the untypable keys act (#113).
 func (m Model) handleFolderMoveKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch m.keys.resolve(msg.String()) {
-	case actionForceQuit:
+	switch msg.Type {
+	case tea.KeyCtrlC:
 		return m, tea.Quit
 
-	case actionQuit, actionBack, actionMoveFolder:
+	case tea.KeyEsc:
 		m.closeFolderMove()
 
 		return m, nil
 
-	case actionOpen:
+	case tea.KeyEnter:
 		return m.chooseFolderParent()
 
-	case actionUp:
+	case tea.KeyUp:
 		m.folderMoveCursor = max(0, m.folderMoveCursor-1)
 
-	case actionDown:
+	case tea.KeyDown:
 		m.folderMoveCursor = max(0, min(m.folderMoveCursor+1, len(m.folderMoveMatches)-1))
-	}
 
-	switch msg.Type {
 	case tea.KeyBackspace:
 		if runes := []rune(m.folderMoveFilter); len(runes) > 0 {
 			m.folderMoveFilter = string(runes[:len(runes)-1])

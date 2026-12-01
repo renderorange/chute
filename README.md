@@ -161,7 +161,7 @@ Composer keys are fixed, not part of `[keys]`:
 
 | Action | Default | Does |
 |---|---|---|
-| `quit` | `q` | Quit. Types as text while composing. |
+| `quit` | `q` | Quit. Types as text while composing, and while any prompt or picker is taking text. |
 | `force_quit` | `ctrl+c` | Quit from anywhere, including the composer and modals. |
 | `next_panel` | `tab` | Move focus to the next pane. |
 | `prev_panel` | `shift+tab` | Move focus to the previous pane. |
@@ -230,6 +230,11 @@ Composer keys are fixed, not part of `[keys]`:
 | `down` | `down` | Move the picker cursor down. |
 | `open` | `enter` | Accept the choice, or answer the confirmation. |
 | `back` | `esc` | Cancel and close. |
+
+While a dialog is taking text — the filter, the search prompt, the new-folder name, the
+move picker and the folder-move picker — every printable key is text, so `q` types into
+the query instead of quitting. `ctrl+c` still quits, and `esc` still cancels. `[keys]`
+bindings do not apply inside those prompts, the same rule as the composer's fixed keys.
 
 `links` copies with OSC 52, so the terminal must support it; under tmux, set
 `set-clipboard on`. A URL wider than the reader is still wrapped on screen, which is why
