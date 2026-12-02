@@ -4,6 +4,8 @@ A terminal mail client for IMAP and SMTP. Three panes — folders, message list,
 with threaded conversations, compose/reply/forward, drafts, attachments and flag triage.
 One binary, one TOML file, no daemon.
 
+![chute with a threaded INBOX, the folder tree expanded and a message open](docs/images/reader.png)
+
 ## Requirements
 
 - Go 1.26.3 or newer to build from source.
@@ -34,6 +36,30 @@ chute
 every account over IMAP (listing folders) and over SMTP (EHLO, AUTH, QUIT, sending no
 mail), prints `tls=implicit` or `tls=starttls` for each half, and exits non-zero when
 either fails.
+
+## Screenshots
+
+![The message list, with replies grouped under their thread](docs/images/list.png)
+
+Replies nest under the message they answer, newest conversation first. Unread rows are
+bold, flagged rows carry `!`, and `size` sits between the subject and the date.
+
+![The help overlay listing every effective keybinding](docs/images/help.png)
+
+`?` shows the effective map, so a `[keys]` override is visible immediately.
+
+![The filter prompt, with three of sixteen messages matching](docs/images/filter.png)
+
+`/` filters the loaded list locally, with no network round trip.
+
+![The move picker, showing the folder tree and the typed filter](docs/images/move.png)
+
+`m` opens a folder picker that narrows as you type.
+
+![The delete confirmation, asking before moving one message to Trash](docs/images/delete.png)
+
+Destructive triage asks first. Inside Trash the same key deletes permanently, after a
+second confirmation.
 
 ## Configuration
 
@@ -267,6 +293,11 @@ go vet ./...
 go test ./...
 go test -race ./...
 ```
+
+The screenshots above come from `mockimap`, a seeded in-memory IMAP and SMTP server with
+two accounts and every pane's worth of mail. Run `go run ./mockimap` and follow
+[docs/mock-imap.md](docs/mock-imap.md); it writes its own config and certificate, so no
+real mailbox is involved.
 
 ## License
 
