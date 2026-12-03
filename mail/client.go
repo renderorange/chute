@@ -176,8 +176,20 @@ func (c *Client) MailboxMessages(name string) (uint32, error) {
 // FetchEnvelopes opens a folder and returns every message's envelope, flags and
 // size. No message body is fetched.
 func (c *Client) FetchEnvelopes(folder string) ([]Message, error) {
-	if _, err := c.conn.Select(folder, nil).Wait(); err != nil {
+	selectData, err := c.conn.Select(folder, nil).Wait()
+	if err != nil {
 		return nil, fmt.Errorf("mail: account %q: opening %q: %w", c.account, folder, err)
+	}
+
+	// An empty folder must not be fetched. The whole-folder sequence set is "1:*",
+	// which expands to "1:0" when the server reports 0 EXISTS; message number 0 does
+	// not exist (RFC 3501 section 9), so a strict server rejects the command with
+	// "BAD Invalid messageset". Dovecot does exactly that, which broke every newly
+	// created folder and any folder emptied by the user (#119). Servers that
+	// tolerate "1:*" return an empty success, so this only showed up off Gmail and
+	// Fastmail.
+	if selectData.NumMessages == 0 {
+		return nil, nil
 	}
 
 	cmd := c.conn.Fetch(allMessages(), listFetchOptions())
