@@ -17,6 +17,58 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
+// buildProgram builds the program chute runs, with the alternate screen and the mouse
+// wheel.
+func buildProgram(model tui.Model, out io.Writer) *tea.Program {
+	wheelLive := make(chan bool, 1)
+
+	return tea.NewProgram(model.WheelResend(wheelLive), tea.WithAltScreen(), wheelOption(out, wheelLive))
+}
+
+// wheelOption reports the mouse wheel and nothing else. The cell-motion and all-motion
+// options would also take the terminal's own click-to-select and text selection away, which
+// the only gesture chute reads from the mouse does not need. Where the terminal still reads
+// the wheel itself, or the pointer is not a mouse, the page keys do the same job and the app
+// says so once.
+//
+// wheelLive is the model's channel: a true tells this pulse to re-send reporting after a
+// resize, a false turns it off. The model is built before the program, so it gets the channel
+// as a program option, not at construction.
+//
+// Reporting is re-sent live rather than once at startup because a terminal drops or latches
+// it across everything that resets its screen: the alternate-screen switch, a clear, or a
+// resize that repaints the frame. A latch is the one state no app can read the wheel back
+// from, so the pulse closes it, and a terminal that would rather keep it off only has to
+// ignore a repeat on a mode it already has.
+func wheelOption(out io.Writer, wheelLive <-chan bool) tea.ProgramOption {
+	return func(p *tea.Program) {
+		fmt.Fprint(out, wheelMotion)
+
+		// This runs for as long as the process does. It holds no state beyond the channel
+		// and reads nothing but whether reporting should be on, so a write that lands after
+		// the terminal has gone, on the way out of main, is the only edge, and main has
+		// already written the same off by then.
+		go func() {
+			for open := range wheelLive {
+				if open {
+					fmt.Fprint(out, wheelMotion)
+
+					continue
+				}
+
+				fmt.Fprint(out, wheelMotionOff)
+			}
+		}()
+	}
+}
+
+// wheelMotion and wheelMotionOff turn wheel reporting on and off in SGR mode, so a terminal
+// past 223 columns still escapes the coordinates correctly.
+const (
+	wheelMotion    = "\x1b[?1000h\x1b[?1006h"
+	wheelMotionOff = "\x1b[?1000l\x1b[?1006l"
+)
+
 func main() {
 	configPath := flag.String("config", defaultConfigPath(), "path to the config file")
 	debugPath := flag.String("debug", "", "write the IMAP protocol log to this file, with the credential masked")
@@ -54,11 +106,16 @@ func main() {
 	model := tui.New(cfg, version, mailOptions...).
 		WithSelection(config.LoadState(), config.SaveState).
 		WithPaths(*configPath, *debugPath)
-	program := tea.NewProgram(model, tea.WithAltScreen())
+	program := buildProgram(model, os.Stdout)
 
 	_, runErr := program.Run()
 	closeErr := model.Close()
 	closeLog()
+
+	// Every exit that leaves cleanup to os.Exit gets here while the terminal is still up, so
+	// reporting goes off here rather than after the call. The program's own run has already
+	// sent it; sending it twice is harmless and covers the first moment anyway.
+	fmt.Fprint(os.Stdout, wheelMotionOff)
 
 	if runErr != nil {
 		fmt.Fprintln(os.Stderr, runErr)

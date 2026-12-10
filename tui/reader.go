@@ -139,12 +139,12 @@ func (m Model) readerWindow(box Box, lines []string) []string {
 	return lines[start:end]
 }
 
-// moveReaderScroll scrolls the reader by delta lines.
+// moveReaderScroll scrolls the reader by delta lines, clamped to the content. The
+// gesture's own size is the caller's business: an arrow is one line and a page is a page,
+// and clamping a page to a page here would freeze the reader at its first page.
 func (m *Model) moveReaderScroll(delta int) {
-	total := len(m.readerLines(m.readerInnerWidth()))
-	rows := m.readerRows()
-
-	m.readerScroll = clamp(m.readerScroll+delta, 0, max(0, total-rows))
+	m.readerScroll = max(0, m.readerScroll+delta)
+	m.clampReaderScroll()
 }
 
 // clampReaderScroll keeps the stored offset valid after a cursor move, a body

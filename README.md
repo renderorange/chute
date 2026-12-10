@@ -207,6 +207,8 @@ Composer keys are fixed, not part of `[keys]`:
 | `down` | `down` | Move down one message. |
 | `top` | `home`, `g` | First message. |
 | `bottom` | `end`, `G` | Last message. |
+| `page_down` | `ctrl+f`, `pgdown` | Scroll the list one page down. In the folder pane and the reader, the same key pages that pane. |
+| `page_up` | `ctrl+b`, `pgup` | Scroll the list one page up, in any surface that pages. |
 | `open` | `enter` | Open the message, or load the folder under the cursor. In the folder pane, a collapsed folder expands first (`right` expands without opening); the next `enter` loads it. |
 | `filter` | `/` | Fuzzy, case-insensitive filter over the loaded list's sender, subject and recipients. |
 | `search` | `S` | Server-side search of the open folder; free text plus `from:`, `subject:`, `text:`, `body:` and `since:YYYY-MM-DD`. `esc` returns to the folder. |
@@ -232,6 +234,8 @@ Composer keys are fixed, not part of `[keys]`:
 |---|---|---|
 | `up` | `up` | Scroll up. |
 | `down` | `down` | Scroll down. |
+| `page_down` | `ctrl+f`, `pgdown` | Scroll the message one page down. At the end of the message it stays there; `n` and `p` move between messages. |
+| `page_up` | `ctrl+b`, `pgup` | Scroll the message one page up, and stop at its first page. |
 | `delete` | `d` | Move to Trash; inside Trash, delete permanently after a confirmation. |
 | `archive` | `A` | Move to the archive mailbox. |
 | `junk` | `!` | Move to the junk mailbox. |
@@ -265,6 +269,22 @@ bindings do not apply inside those prompts, the same rule as the composer's fixe
 `links` copies with OSC 52, so the terminal must support it; under tmux, set
 `set-clipboard on`. A URL wider than the reader is still wrapped on screen, which is why
 the picker copies the whole address rather than the visible line.
+
+### Mouse
+
+The wheel scrolls the pane under the pointer: a page in the list, in the folder tree and in
+the reader, five rows at a time in a picker, and the dialog itself whenever one is open.
+Everything else the mouse does — clicking, choosing text — stays with the terminal, because
+chute asks for wheel reports only.
+
+A terminal's own wheel handling is often switched on by default, and it takes the wheel
+before chute sees it: the terminal scrolls its screen history and the app never receives the
+event. The `ctrl+f` and `ctrl+b` page keys do the same job when that happens. The app says so
+in the status bar the first time it scrolls, or the first time a wheel event arrives that it
+cannot act on.
+
+Some terminals hold their mouse modes across a resize or a screen clear; chute re-asserts
+wheel reporting after a resize for that reason.
 
 ## What chute does not do
 

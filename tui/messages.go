@@ -51,11 +51,30 @@ func (m Model) messageRows() int {
 
 // moveMessageCursor moves the selection and keeps it inside the scroll window.
 func (m *Model) moveMessageCursor(delta int) {
+	m.moveMessageCursorBy(delta)
+
+	m.readerScroll = 0
+}
+
+// moveMessageCursorBy moves the selection by delta rows and keeps it inside the scroll
+// window, without touching the reader. A page that leaves the reader alone uses it.
+func (m *Model) moveMessageCursorBy(delta int) {
 	if len(m.rows) == 0 {
 		return
 	}
 
-	m.messageCursor = clamp(m.messageCursor+delta, 0, len(m.rows)-1)
+	m.moveMessageCursorTo(m.messageCursor + delta)
+}
+
+// moveMessageCursorTo puts the selection on row target and keeps it inside the scroll
+// window. It is the one place the window follows the cursor, so a page can move the
+// window itself and only then place the cursor inside it.
+func (m *Model) moveMessageCursorTo(target int) {
+	if len(m.rows) == 0 {
+		return
+	}
+
+	m.messageCursor = clamp(target, 0, len(m.rows)-1)
 
 	rows := m.messageRows()
 	if m.messageCursor < m.messageScroll {
@@ -64,8 +83,6 @@ func (m *Model) moveMessageCursor(delta int) {
 	if m.messageCursor >= m.messageScroll+rows {
 		m.messageScroll = m.messageCursor - rows + 1
 	}
-
-	m.readerScroll = 0
 }
 
 // clampMessageScroll keeps the stored offset valid after a reload or resize.

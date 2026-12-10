@@ -18,6 +18,8 @@ const (
 	actionDown
 	actionTop
 	actionBottom
+	actionPageDown
+	actionPageUp
 	actionOpen
 	actionAttachments
 	actionLinks
@@ -64,6 +66,8 @@ var actionNames = map[action]string{
 	actionDown:              config.KeyDown,
 	actionTop:               config.KeyTop,
 	actionBottom:            config.KeyBottom,
+	actionPageDown:          config.KeyPageDown,
+	actionPageUp:            config.KeyPageUp,
 	actionOpen:              config.KeyOpen,
 	actionAttachments:       config.KeyAttachments,
 	actionLinks:             config.KeyLinks,

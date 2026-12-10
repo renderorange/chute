@@ -12,9 +12,8 @@ import (
 // longest shipped key (ctrl+shift+r is 12) with room to spare.
 const helpKeyColumn = 14
 
-// helpChrome is the rows the overlay spends outside the scrollable body: the title, the
-// hint line, and ModalStyle's border and padding. Keeping it minimal buys a row for the
-// keymap at the 60x20 floor.
+// helpChrome is the rows the overlay spends outside the keymap body: the title, the hint
+// line, and ModalStyle's border and padding.
 const helpChrome = 6
 
 // helpRow is one line of the help overlay: one or two bound actions, whose keys come
@@ -71,6 +70,7 @@ func helpGroups() []helpGroup {
 			rows: []helpRow{
 				helpPair(actionUp, actionDown, "move"),
 				helpPair(actionTop, actionBottom, "first/last"),
+				helpPair(actionPageDown, actionPageUp, "page"),
 				helpPair(actionOpen, actionExpandFolder, "open / expand"),
 				helpPair(actionFilter, actionSearch, "filter / search"),
 				helpAction(actionVisualRange, "select range"),
@@ -115,6 +115,7 @@ func helpGroups() []helpGroup {
 			title: "reader",
 			rows: []helpRow{
 				helpPair(actionUp, actionDown, "scroll"),
+				helpPair(actionPageDown, actionPageUp, "page"),
 				helpAction(actionDelete, "delete"),
 				helpAction(actionArchive, "archive"),
 				helpAction(actionJunk, "junk"),
@@ -212,9 +213,16 @@ func (m Model) helpLines() []helpLine {
 	return lines
 }
 
-// helpBodyHeight is how many body lines fit at the current terminal size.
+// helpBodyHeight is how many body lines the overlay draws. The chrome plus the body must
+// fit the content area, or ModalStyle's height makes lipgloss wrap a line and the frame
+// grows past the terminal; a caption is dropped to make room rather than letting that
+// happen, and the body then reaches exactly the height it has.
+// helpBodyHeight is how many body lines the overlay draws: the content area minus the
+// chrome, never more than the keymap has. It must not change with the scroll offset, or
+// the clamp that keeps the offset legal would be derived from itself; ModalStyle's
+// height keeps a short terminal from drawing past the frame.
 func (m Model) helpBodyHeight() int {
-	return max(1, ContentHeight(m.height)-helpChrome)
+	return max(1, min(ContentHeight(m.height)-helpChrome, len(m.helpLines())))
 }
 
 // helpMaxScroll is the last scroll offset that still fills the body.
@@ -244,6 +252,12 @@ func (m Model) handleHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case actionDown:
 		m.helpScroll = min(m.helpScroll+1, m.helpMaxScroll())
 
+	case actionPageDown:
+		m.helpScroll = min(m.helpScroll+pageRows(m.helpBodyHeight()), m.helpMaxScroll())
+
+	case actionPageUp:
+		m.helpScroll = max(0, m.helpScroll-pageRows(m.helpBodyHeight()))
+
 	case actionTop:
 		m.helpScroll = 0
 
@@ -254,13 +268,32 @@ func (m Model) handleHelpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// scrollHelp moves the keymap a page and reports whether it moved.
+func (m *Model) scrollHelp(delta int) bool {
+	before := m.helpScroll
+
+	if delta < 0 {
+		m.helpScroll = min(m.helpScroll+pageRows(m.helpBodyHeight()), m.helpMaxScroll())
+	} else {
+		m.helpScroll = max(0, m.helpScroll-pageRows(m.helpBodyHeight()))
+	}
+
+	return m.helpScroll != before
+}
+
 // renderHelpOverlay centres the keymap in the content area, the same shape as the
 // folders overlay. The body scrolls when it does not fit, which is what keeps the
 // overlay usable at 60x20.
 func (m Model) renderHelpOverlay(width, height int) string {
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, m.renderHelp(width, m.helpBodyHeight()))
+}
+
+// renderHelp draws the overlay with body lines of the keymap. The caller sizes the
+// terminal; body is how many lines to draw, which is what the scroll and the fit test are
+// measured against.
+func (m Model) renderHelp(width, body int) string {
 	inner := max(1, width-6)
 	lines := m.helpLines()
-	body := max(1, min(height-helpChrome, len(lines)))
 
 	start := clamp(m.helpScroll, 0, max(0, len(lines)-body))
 	end := min(start+body, len(lines))
@@ -277,9 +310,7 @@ func (m Model) renderHelpOverlay(width, height int) string {
 
 	out = append(out, MutedStyle.Render(TruncateDisplay(m.helpHint(), inner)))
 
-	modal := ModalStyle.Render(strings.Join(out, "\n"))
-
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, modal)
+	return ModalStyle.Render(strings.Join(out, "\n"))
 }
 
 // helpHint renders the overlay's own keys from the binding table, so a rebound esc or

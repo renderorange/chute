@@ -32,10 +32,46 @@ func (m Model) handleSettingsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.settingsScroll = max(0, m.settingsScroll-1)
 
 	case actionDown:
-		m.settingsScroll++
+		m.settingsScroll = min(m.settingsScroll+1, m.settingsMaxScroll())
+
+	case actionPageDown:
+		m.settingsScroll = min(m.settingsScroll+pageRows(m.settingsRows()), m.settingsMaxScroll())
+
+	case actionPageUp:
+		m.settingsScroll = max(0, m.settingsScroll-pageRows(m.settingsRows()))
 	}
 
 	return m, nil
+}
+
+// scrollSettings moves the report a page and reports whether it moved.
+func (m *Model) scrollSettings(delta int) bool {
+	before := clamp(m.settingsScroll, 0, m.settingsMaxScroll())
+
+	page := pageRows(m.settingsRows())
+	if delta < 0 {
+		m.settingsScroll = min(before+page, m.settingsMaxScroll())
+	} else {
+		m.settingsScroll = max(0, before-page)
+	}
+
+	return m.settingsScroll != before
+}
+
+// settingsRows is how many report lines fit at the current terminal height. The modal
+// spends eight rows outside the scrolled body: border and padding, the title, the blank
+// line under it, the blank line above the hint, and the hint itself.
+func (m Model) settingsRows() int {
+	if m.width == 0 || m.height == 0 {
+		return 1
+	}
+
+	return max(1, ContentHeight(m.height)-8)
+}
+
+// settingsMaxScroll is the last offset that still fills the window.
+func (m Model) settingsMaxScroll() int {
+	return max(0, len(m.settingsLines())-m.settingsRows())
 }
 
 // settingsLines is the report: effective account, roles, general, layout, list and build
@@ -213,9 +249,7 @@ func debugText(path string) string {
 func (m Model) renderSettingsModal(width, height int) string {
 	lines := m.settingsLines()
 
-	// The modal spends eight rows outside the scrolled body: border and padding, the title,
-	// the blank line under it, the blank line above the hint, and the hint itself.
-	rows := max(1, height-8)
+	rows := m.settingsRows()
 	start := clamp(m.settingsScroll, 0, max(0, len(lines)-rows))
 	end := min(start+rows, len(lines))
 

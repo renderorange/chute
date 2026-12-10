@@ -24,6 +24,8 @@ const (
 	KeyDown              = "down"
 	KeyTop               = "top"
 	KeyBottom            = "bottom"
+	KeyPageDown          = "page_down"
+	KeyPageUp            = "page_up"
 	KeyOpen              = "open"
 	KeyAttachments       = "attachments"
 	KeyLinks             = "links"
@@ -70,6 +72,8 @@ var keyDefaults = map[string][]string{
 	KeyDown:              {"down"},
 	KeyTop:               {"home", "g"},
 	KeyBottom:            {"end", "G"},
+	KeyPageDown:          {"ctrl+f", "pgdown"},
+	KeyPageUp:            {"ctrl+b", "pgup"},
 	KeyOpen:              {"enter"},
 	KeyAttachments:       {"s"},
 	KeyLinks:             {"l"},
