@@ -29,12 +29,19 @@ func (m Model) folderRows() int {
 // cursor indexes the visible tree, not the listing: a hidden subfolder cannot be
 // selected, and a collapsed parent keeps the cursor where the user left it.
 func (m *Model) moveFolderCursor(delta int) {
+	m.moveFolderCursorAt(m.folderCursor + delta)
+}
+
+// moveFolderCursorAt puts the selection on row target and keeps it inside the scroll
+// window. It is the one place the scroll window follows the cursor, so the arrows and
+// the page key cannot disagree about which rows are reachable.
+func (m *Model) moveFolderCursorAt(target int) {
 	rows := m.folderTree()
 	if len(rows) == 0 {
 		return
 	}
 
-	m.folderCursor = clamp(m.folderCursor+delta, 0, len(rows)-1)
+	m.folderCursor = clamp(target, 0, len(rows)-1)
 
 	visible := m.folderRows()
 	if m.folderCursor < m.folderScroll {

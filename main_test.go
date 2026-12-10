@@ -1,9 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 // TestDebugOptionsWithoutPath proves the flag creates nothing when it is absent.
@@ -75,4 +79,70 @@ func TestDebugOptionsReportsAnUnopenablePath(t *testing.T) {
 	if _, _, err := debugOptions(path); err == nil {
 		t.Fatal("debugOptions accepted a path under a directory that does not exist")
 	}
+}
+
+// TestWheelOptionEnablesOnlyTheWheel pins the mouse request: wheel reporting is switched
+// on and the full mouse modes are not, so the terminal keeps its own click-to-select and
+// text selection and chute asks the mouse for nothing else.
+func TestWheelOptionEnablesOnlyTheWheel(t *testing.T) {
+	var out syncBuffer
+	live := make(chan bool, 2)
+
+	apply := wheelOption(&out, live)
+	apply(nil)
+
+	for _, want := range []string{"?1000h", "?1006h"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("wheel option wrote %q, want it to enable %s", out.String(), want)
+		}
+	}
+	for _, unwanted := range []string{"?1002h", "?1003h"} {
+		if strings.Contains(wheelMotion, unwanted) {
+			t.Errorf("wheel motion %q also enables %s, which takes the terminal's selection", wheelMotion, unwanted)
+		}
+	}
+
+	// A resize asks for reporting again, and the exit asks for it off. The pulse is a
+	// goroutine writing to the same stream, so wait for each write to land.
+	live <- true
+	waitFor(t, &out, func(s string) bool { return strings.Count(s, wheelMotion) == 2 })
+
+	live <- false
+	waitFor(t, &out, func(s string) bool { return strings.Contains(s, wheelMotionOff) })
+}
+
+// syncBuffer is a bytes.Buffer that can be read while a goroutine writes to it.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
+// waitFor polls a syncBuffer until it matches, so a test need not sleep a fixed time for a
+// goroutine.
+func waitFor(t *testing.T, buf *syncBuffer, match func(string) bool) {
+	t.Helper()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if match(buf.String()) {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	t.Fatalf("the pulse never wrote what the test waited for: %q", buf.String())
 }

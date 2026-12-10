@@ -89,7 +89,9 @@ func TestFooterSelectionFitsTheMinimumFrame(t *testing.T) {
 // TestHelpListsTheSelectionAndMoveFilterOptions covers #96's help half: the
 // overlay names the keys a range adds and the move picker's typing filter.
 func TestHelpListsTheSelectionAndMoveFilterOptions(t *testing.T) {
-	m := openHelp(t, sized(140, 80))
+	// A tall terminal: the extra paging rows push the composer and modals groups past
+	// the bottom of an 80-row overlay, and this test is about their content, not scroll.
+	m := openHelp(t, sized(140, 120))
 	view := m.View()
 
 	for _, want := range []string{

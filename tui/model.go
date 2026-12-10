@@ -71,6 +71,15 @@ type Model struct {
 	loadingBody  bodyKey
 	readerScroll int
 
+	// wheelSeen records that the wheel has scrolled a pane once, so the hint that names
+	// the paging keys is shown once and not on every notch.
+	wheelSeen bool
+
+	// wheelLive re-asserts and finally turns off wheel reporting; see WheelResend. A nil
+	// channel means no program is wired (the tests), which is fine: the model never
+	// depends on the terminal hearing the result.
+	wheelLive chan<- bool
+
 	visualAnchor   int
 	markSeenOnLoad map[bodyKey]bool
 
@@ -296,6 +305,29 @@ func (m Model) loadMessagesCmd(folder string) tea.Cmd {
 	}
 }
 
+// WheelResend makes the model re-assert wheel reporting after every terminal resize. main
+// wires it with the program option, so the model never has to hold the program.
+//
+// A resize is the moment the app can act on: the terminal has just repainted the frame, and
+// asking for reporting again either reopens it or, on a terminal that would rather keep it
+// off, leaves it off only until the next frame. Turning it off on the way out is main's job,
+// because main is where the exit happens.
+func (m Model) WheelResend(live chan<- bool) Model {
+	m.wheelLive = live
+
+	return m
+}
+
+// resendWheel asks for a fresh wheel-reporting pulse after the terminal may have reset it.
+func (m *Model) resendWheel(open bool) {
+	select {
+	case m.wheelLive <- open:
+	default:
+		// The pulse reads as soon as it can; a notch arriving in the same instant is not
+		// worth waiting on, and the next resize asks again.
+	}
+}
+
 // Update handles terminal events and loader results.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -341,6 +373,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clampMessageScroll()
 		m.clampReaderScroll()
 		m.clampHelpScroll()
+
+		// A resize is one of the moments a terminal can drop its mouse modes.
+		m.resendWheel(true)
 
 		return m, nil
 
@@ -451,6 +486,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.bodies = make(map[bodyKey]*mail.Body)
 		}
 		m.bodies[key] = msg.body
+
+		// The body changes how long the reader is, so an offset set before it arrived has
+		// to stay inside it.
 		m.clampReaderScroll()
 
 		// Opening a message marks it read. The command is a separate STORE, so
@@ -615,6 +653,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		return m.handleKey(msg)
+
+	case tea.MouseMsg:
+		return m.handleMouse(msg)
 	}
 
 	return m, nil
@@ -893,6 +934,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case actionBottom:
 		m.jumpToEnd()
+
+	case actionPageDown:
+		return m.pageFocus(-1)
+
+	case actionPageUp:
+		return m.pageFocus(1)
 	}
 
 	return m, nil

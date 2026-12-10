@@ -25,6 +25,14 @@ func spaceKey() tea.KeyMsg {
 // namedKey builds a key with a name, such as "tab" or "ctrl+s".
 func namedKey(name string) tea.KeyMsg {
 	switch name {
+	case "ctrl+f":
+		return tea.KeyMsg{Type: tea.KeyCtrlF}
+	case "ctrl+b":
+		return tea.KeyMsg{Type: tea.KeyCtrlB}
+	case "pgdown":
+		return tea.KeyMsg{Type: tea.KeyPgDown}
+	case "pgup":
+		return tea.KeyMsg{Type: tea.KeyPgUp}
 	case "tab":
 		return tea.KeyMsg{Type: tea.KeyTab}
 	case "shift+tab":

@@ -281,10 +281,10 @@ func TestSearchKeyCanBeRebound(t *testing.T) {
 	m, _ := withSearch(t, 2)
 
 	keys := defaultBindings()
-	keys[actionSearch] = []string{"ctrl+f"}
+	keys[actionSearch] = []string{"ctrl+x"}
 	m.keys = keys
 
-	m = press(t, m, keyMsg("ctrl+f"))
+	m = press(t, m, keyMsg("ctrl+x"))
 	if !m.searchOpen {
 		t.Error("the rebound key did not open the prompt")
 	}
