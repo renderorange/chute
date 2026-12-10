@@ -41,8 +41,15 @@ func buildProgram(model tui.Model, out io.Writer) *tea.Program {
 // from, so the pulse closes it, and a terminal that would rather keep it off only has to
 // ignore a repeat on a mode it already has.
 func wheelOption(out io.Writer, wheelLive <-chan bool) tea.ProgramOption {
+	// A failed write to the terminal is not something the app can act on: the wheel simply
+	// stops working and the page keys still do. Dropping the error keeps the pulse going
+	// rather than turning a closed stream into a panic inside a goroutine.
+	write := func(seq string) {
+		_, _ = io.WriteString(out, seq)
+	}
+
 	return func(p *tea.Program) {
-		fmt.Fprint(out, wheelMotion)
+		write(wheelMotion)
 
 		// This runs for as long as the process does. It holds no state beyond the channel
 		// and reads nothing but whether reporting should be on, so a write that lands after
@@ -51,12 +58,12 @@ func wheelOption(out io.Writer, wheelLive <-chan bool) tea.ProgramOption {
 		go func() {
 			for open := range wheelLive {
 				if open {
-					fmt.Fprint(out, wheelMotion)
+					write(wheelMotion)
 
 					continue
 				}
 
-				fmt.Fprint(out, wheelMotionOff)
+				write(wheelMotionOff)
 			}
 		}()
 	}
@@ -114,8 +121,9 @@ func main() {
 
 	// Every exit that leaves cleanup to os.Exit gets here while the terminal is still up, so
 	// reporting goes off here rather than after the call. The program's own run has already
-	// sent it; sending it twice is harmless and covers the first moment anyway.
-	fmt.Fprint(os.Stdout, wheelMotionOff)
+	// sent it; sending it twice is harmless and covers the first moment anyway. A terminal
+	// that has already gone just loses the write, which is not an exit condition.
+	_, _ = io.WriteString(os.Stdout, wheelMotionOff)
 
 	if runErr != nil {
 		fmt.Fprintln(os.Stderr, runErr)

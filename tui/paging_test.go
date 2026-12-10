@@ -222,7 +222,6 @@ func TestCtrlFPagesTheFolderPane(t *testing.T) {
 
 // TestCtrlFReadsPastTheEndOfTheReader is the behaviour that makes the reader scroll fast
 // without skipping mail: while the body has more below, the page scrolls it and the
-// cursor stays; once the body is at its end, the same key reads on.
 // TestCtrlFPagesTheReaderBody proves the reader page scrolls the text by almost a window and
 // then stops: the last page is the last screen of the body, and pressing on does nothing.
 func TestCtrlFPagesTheReaderBody(t *testing.T) {
@@ -234,11 +233,13 @@ func TestCtrlFPagesTheReaderBody(t *testing.T) {
 	if m.messageCursor != 0 {
 		t.Fatalf("cursor = %d, want the oldest message expanded", m.messageCursor)
 	}
-	if !m.readerCanPage(-1) {
-		t.Fatal("the body fits the reader, so there is nothing to page")
+	// The body has to be longer than its window, or there is nothing to page.
+	lines, rows := len(m.readerLines(m.readerInnerWidth())), m.readerRows()
+	if lines <= rows+pageRows(rows) {
+		t.Fatalf("the body is %d lines in %d rows, too short to page twice", lines, rows)
 	}
 
-	firstPage := min(pageRows(m.readerRows()), len(m.readerLines(m.readerInnerWidth()))-m.readerRows())
+	firstPage := pageRows(rows)
 
 	m = press(t, m, ctrlF())
 	if m.readerScroll != firstPage {
@@ -246,10 +247,14 @@ func TestCtrlFPagesTheReaderBody(t *testing.T) {
 	}
 
 	// Walk to the end of the body. The cursor never moves: a page presses on the same text.
-	for m.readerCanPage(-1) {
+	for m.readerScroll < lines-rows {
+		before := m.readerScroll
 		m = press(t, m, ctrlF())
 		if m.messageCursor != 0 {
 			t.Fatalf("the cursor left the body for message %d", m.messageCursor)
+		}
+		if m.readerScroll <= before {
+			t.Fatalf("the reader stayed at %d with %d lines left to show", before, lines-rows-before)
 		}
 	}
 

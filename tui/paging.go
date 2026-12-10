@@ -75,16 +75,3 @@ func (m *Model) pageMessages(direction int) {
 func (m *Model) pageReader(direction int) {
 	m.moveReaderScroll(-direction * max(pageRows(m.readerRows()), 1))
 }
-
-// readerCanPage reports whether a page in direction reveals more of the reader body. A
-// body shorter than its window cannot, and neither can a body already at that end.
-func (m Model) readerCanPage(direction int) bool {
-	total := len(m.readerLines(m.readerInnerWidth()))
-
-	last := max(0, total-m.readerRows())
-	if direction < 0 {
-		return m.readerScroll < last
-	}
-
-	return m.readerScroll > 0
-}

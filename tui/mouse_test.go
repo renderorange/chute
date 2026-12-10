@@ -6,7 +6,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/emersion/go-imap/v2"
-	"github.com/renderorange/chute/config"
 	"github.com/renderorange/chute/mail"
 )
 
@@ -424,14 +423,15 @@ func TestWheelDirectionMatchesThePageKeys(t *testing.T) {
 	}
 }
 
-// TestScrollKeepsTheReaderOnTheFolderPane covers the reader's page on a message short enough
-// not to scroll: the wheel reports that it moved nothing rather than pretending it did.
+// TestScrollReportsABlockedReaderBody covers the reader's page on a message short enough not
+// to scroll: the wheel reports that it moved nothing rather than pretending it did.
 func TestScrollReportsABlockedReaderBody(t *testing.T) {
 	m := openSelectedBody(t, loadedBody(t, sampleMessages(1), sampleBody()))
 	m.focus = focusReader
 
-	if m.readerCanPage(-1) {
-		t.Skip("the sample body scrolls, this case needs one that fits")
+	lines, rows := len(m.readerLines(m.readerInnerWidth())), m.readerRows()
+	if lines > rows {
+		t.Skipf("the sample body is %d lines in %d rows, this case needs one that fits", lines, rows)
 	}
 
 	if did := m.wheel(wheelGeometry{column: 120, row: 5, direction: -1}); did != scrollBlocked {
@@ -443,14 +443,24 @@ func TestScrollReportsABlockedReaderBody(t *testing.T) {
 }
 
 // TestPageKeysDoNotTypeInTheFilterPrompt is the mirror of the composer rule: the page keys are
-// bindings, so a printable override types as text instead of scrolling.
+// bindings, so a printable override types as text instead of scrolling. The prompt reads key
+// types, but a rune it does not type falls through to the binding table, so the override has
+// to be live on the model for this to prove anything.
 func TestPageKeysDoNotTypeInTheFilterPrompt(t *testing.T) {
-	cfg := testConfig()
-	cfg.Keys = map[string][]string{config.KeyPageDown: {"p"}}
+	m := openInbox(t, withInbox(t, sampleMessages(120), nil))
 
-	m := sizedWith(cfg, 140, 40)
-	m = openInbox(t, withInbox(t, sampleMessages(120), nil))
+	// p ships as the mailbox's previous-thread key, so the override is a collision unless
+	// it takes the key off that action first.
+	keys := defaultBindings()
+	keys[actionPrevThreadMessage] = []string{"["}
+	keys[actionPageDown] = []string{"p"}
+	m.keys = keys
+
 	m = press(t, m, keyMsg("/"))
+
+	if got := m.keys.resolve("p"); got != actionPageDown {
+		t.Fatalf("the model resolves p to action %d, want the rebound page down", got)
+	}
 
 	before := m.messageScroll
 	m = press(t, m, keyMsg("p"))
@@ -461,21 +471,15 @@ func TestPageKeysDoNotTypeInTheFilterPrompt(t *testing.T) {
 	if !strings.HasSuffix(m.filter, "p") {
 		t.Errorf("filter = %q, want the typed p", m.filter)
 	}
-}
 
-// TestWheelPagesOnlyTheFocusedPaneInSingleColumn proves the wheel has one pane to choose in
-// single-column mode, and that it is the focused one.
-// TestReaderCanPageReportsEachEnd covers both answers: a body with nothing below it cannot
-// be paged down, and at the top it cannot be paged up.
-func TestReaderCanPageReportsEachEnd(t *testing.T) {
-	m := openSelectedBody(t, loadedBody(t, sampleMessages(1), sampleBody()))
-	m.focus = focusReader
+	// The same key with the prompt closed does page: what the check above proved was the
+	// filter prompt's doing, not a binding that never took.
+	m = press(t, m, namedKey("esc"))
+	before = m.messageScroll
+	m = press(t, m, keyMsg("p"))
 
-	if m.readerCanPage(-1) {
-		t.Error("a body that fits reported it could be paged down")
-	}
-	if m.readerCanPage(1) {
-		t.Error("the top of a body reported it could be paged up")
+	if m.messageScroll == before {
+		t.Error("p did not page the list with the prompt closed, so the override is not live")
 	}
 }
 
